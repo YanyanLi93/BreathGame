@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Breathe Break</title>
+  <style>
+    :root { --primary:#61C7CE; --dark:#3F8388; --light:#DFF8F4; --soft:#B7E5E7; --text:#174C50; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:flex; justify-content:center; align-items:center; background:var(--light); font-family:Arial,sans-serif; color:var(--text); }
+    .app { width:min(100%,430px); min-height:760px; padding:24px 22px; background:white; box-shadow:0 12px 35px rgba(23,76,80,.18); overflow:hidden; }
+    @media (min-width:600px) { .app { border-radius:30px; } }
+    .screen { display:none; min-height:700px; flex-direction:column; align-items:center; text-align:center; animation:fadeIn .3s ease; }
+    .screen.active { display:flex; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+    h1 { margin:12px 0 8px; font-size:42px; color:var(--dark); }
+    h2 { margin:16px 0 8px; font-size:29px; }
+    h3 { margin:16px 0 5px; }
+    p { line-height:1.55; color:#557477; max-width:330px; }
+    button { border:0; border-radius:28px; padding:14px 24px; font:inherit; font-size:17px; font-weight:bold; cursor:pointer; transition:.2s; }
+    button:hover { transform:translateY(-2px); }
+    .logo-mark { width:118px; height:118px; margin-top:80px; display:grid; place-items:center; border-radius:50%; background:var(--primary); color:white; font-size:58px; box-shadow:0 10px 0 var(--dark); }
+    .primary-btn { margin-top:24px; min-width:190px; background:var(--primary); color:white; box-shadow:0 5px 0 var(--dark); }
+    .secondary-btn { margin-top:18px; min-width:190px; background:white; color:var(--dark); border:2px solid var(--soft); }
+    .back-btn,.stop-btn { align-self:flex-start; padding:7px 12px; background:transparent; color:var(--dark); font-size:15px; }
+    .stop-btn { align-self:center; color:#718585; font-size:14px; }
+    .progress { width:100%; height:7px; margin:10px 0 24px; background:#E5EEEE; border-radius:10px; overflow:hidden; }
+    .progress-fill { height:100%; width:25%; background:var(--primary); transition:.3s; }
+    .emotion-grid,.visual-grid { width:100%; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:28px; }
+    .emotion-card,.visual-card { min-height:118px; padding:14px 7px; border-radius:18px; background:#F2F8F8; border:3px solid transparent; color:var(--text); font-size:15px; }
+    .emotion-card.selected,.visual-card.selected { border-color:var(--primary); background:var(--light); }
+    .emotion-icon,.visual-icon { display:block; margin-bottom:8px; font-size:40px; }
+    .reason-input { width:100%; min-height:105px; resize:none; margin-top:25px; padding:15px; border:2px solid var(--soft); border-radius:18px; outline:none; font:inherit; color:var(--text); }
+    .reason-input:focus { border-color:var(--primary); }
+    .phone-tip { margin-top:18px; padding:12px 16px; border-radius:16px; background:#F3FBFA; color:#557477; font-size:14px; line-height:1.4; }
+    .hidden { display:none; }
+    .breathing-top { width:100%; display:flex; justify-content:space-between; color:var(--dark); font-size:14px; }
+    .score-bar { width:100%; display:flex; justify-content:space-between; margin:14px 0 0; padding:10px 14px; border-radius:16px; background:var(--light); color:var(--dark); font-weight:bold; font-size:14px; }
+    .breathing-stage { width:100%; min-height:465px; margin-top:15px; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; overflow:hidden; background:linear-gradient(#fff,#EFFAFA); border-radius:26px; }
+    .phase-label { z-index:2; font-size:23px; font-weight:bold; color:var(--dark); }
+    .phase-count { z-index:2; margin-top:5px; font-size:42px; font-weight:bold; color:var(--primary); }
+    .breath-box { width:230px; height:280px; position:relative; margin:20px 0; border:5px solid var(--primary); border-radius:24px; box-shadow:0 0 0 12px rgba(97,199,206,.12); }
+    .breath-box:before { content:""; position:absolute; inset:18px; border:2px dashed rgba(63,131,136,.35); border-radius:15px; }
+    .moving-dot { width:23px; height:23px; position:absolute; z-index:3; left:-14px; top:266px; border-radius:50%; background:var(--dark); box-shadow:0 0 0 8px rgba(97,199,206,.3); transition:left .15s linear,top .15s linear; }
+    .visual-result { z-index:2; position:absolute; bottom:20px; font-size:31px; transition:transform .4s,opacity .4s; }
+    .visual-result.active { transform:scale(1.25); opacity:1; }
+    .game-visual-area { width:86%; height:72px; position:relative; z-index:2; margin-top:8px; }
+    .kite-game { position:absolute; left:8%; bottom:10px; z-index:1; font-size:42px; transform:translateX(-50%); transition:left .35s ease, transform .3s ease; }
+    .kite-game.flying { transform:translateX(-50%) rotate(-8deg) scale(1.12); }
+    .breathing-help { z-index:2; margin:0; max-width:280px; font-size:14px; }
+    .mic-status { min-height:22px; margin-top:12px; color:#718585; font-size:13px; }
+    .result-art { margin-top:70px; font-size:105px; animation:float 2.5s infinite ease-in-out; }
+    .result-score { margin-top:12px; font-size:32px; color:var(--dark); font-weight:bold; }
+    .result-highest { margin-top:8px; color:#557477; font-size:18px; }
+    .result-buttons { width:100%; display:flex; flex-direction:column; align-items:center; margin-top:24px; }
+    .step-list { width:100%; margin:18px 0 8px; padding:16px 22px 16px 42px; text-align:left; border-radius:18px; background:#F3FBFA; color:#557477; line-height:1.65; }
+    .mic-test-circle { width:150px; height:150px; margin:24px auto; display:flex; align-items:center; justify-content:center; border-radius:50%; background:#BCEEE8; transition:.15s; font-size:18px; font-weight:bold; }
+    .mic-test-circle.blowing { background:#F4D77D; }
+    .test-meter { width:100%; height:20px; overflow:hidden; background:#E5EEEE; border-radius:20px; }
+    .test-meter-fill { width:0%; height:100%; background:var(--primary); transition:width .08s; }
+    .test-status { min-height:25px; margin-top:15px; font-weight:bold; }
+    .small-text { color:#718585; font-size:13px; }
+    @keyframes float { 50%{transform:translateY(-12px)} }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section id="home" class="screen active">
+      <div class="logo-mark">◌</div>
+      <h1>Breathe Break</h1>
+      <p>A short breathing game for the moment between stress and your next action.</p>
+      <button class="primary-btn" onclick="showScreen('emotion')">START</button>
+      <button class="secondary-btn" onclick="toggleMicHelp()">How to use the mic</button>
+      <button class="secondary-btn" onclick="showMicTest()">MICROPHONE TEST</button>
+      <p id="micHelp" class="phone-tip hidden">Hold your phone normally. If the microphone is enabled, breathe slowly toward the bottom microphone. You can also use the visual guide without the microphone.</p>
+    </section>
+
+    <section id="micTest" class="screen">
+      <button class="back-btn" onclick="closeMicTest()">← Back</button>
+      <h2>Microphone Test</h2>
+      <p>Test your phone before playing the breathing game.</p>
+
+      <ol class="step-list">
+        <li>Tap <strong>Start Test</strong>.</li>
+        <li>Allow microphone permission.</li>
+        <li>Hold the bottom of your phone near your mouth.</li>
+        <li>Gently blow toward the microphone.</li>
+      </ol>
+
+      <button id="micTestButton" class="primary-btn" onclick="startMicTest()">START TEST</button>
+
+      <div id="micTestCircle" class="mic-test-circle">Waiting</div>
+
+      <div class="test-meter">
+        <div id="testMeterFill" class="test-meter-fill"></div>
+      </div>
+
+      <div id="micTestStatus" class="test-status">The microphone is not turned on.</div>
+      <p class="small-text">Please blow gently. The test measures sound intensity.</p>
+    </section>
+
+    <section id="emotion" class="screen">
+      <button class="back-btn" onclick="showScreen('home')">← Back</button>
+      <div class="progress"><div class="progress-fill" style="width:25%"></div></div>
+      <h2>How are you feeling today?</h2>
+      <p>Choose the feeling closest to your current mood.</p>
+      <div class="emotion-grid">
+        <button class="emotion-card" data-emotion="Anxiety" onclick="selectEmotion(this)"><span class="emotion-icon">〰</span>Anxiety</button>
+        <button class="emotion-card" data-emotion="Anger" onclick="selectEmotion(this)"><span class="emotion-icon">🔥</span>Anger</button>
+        <button class="emotion-card selected" data-emotion="Stress" onclick="selectEmotion(this)"><span class="emotion-icon">☁</span>Stress</button>
+      </div>
+      <button class="primary-btn" onclick="goToReason()">CONTINUE</button>
+    </section>
+
+    <section id="reason" class="screen">
+      <button class="back-btn" onclick="showScreen('emotion')">← Back</button>
+      <div class="progress"><div class="progress-fill" style="width:50%"></div></div>
+      <h2 id="reasonTitle">What is making you feel stressed?</h2>
+      <p>Write one short reason. You do not need to share it with anyone.</p>
+      <textarea id="reasonInput" class="reason-input" placeholder="For example: My meeting was difficult..."></textarea>
+      <h3>Choose a calming visual</h3>
+      <div class="visual-grid">
+        <button class="visual-card selected" data-visual="kite" onclick="selectVisual(this)"><span class="visual-icon">🪁</span>Kite</button>
+        <button class="visual-card" data-visual="balloon" onclick="selectVisual(this)"><span class="visual-icon">🎈</span>Balloon</button>
+        <button class="visual-card" data-visual="candle" onclick="selectVisual(this)"><span class="visual-icon">🕯️</span>Candle</button>
+      </div>
+      <div class="phone-tip">Follow the rectangle: breathe in, hold, breathe out, and rest.</div>
+      <button class="primary-btn" onclick="startBreathing()">START BREATHING</button>
+    </section>
+
+    <section id="breathing" class="screen">
+      <div class="breathing-top"><span id="emotionLabel">Stress</span><span id="cycleLabel">Cycle 1 / 4</span></div>
+      <div class="score-bar">
+        <span>Distance: <strong id="distanceLabel">0 m</strong></span>
+        <span>Score: <strong id="scoreLabel">0</strong></span>
+      </div>
+      <div class="breathing-stage">
+        <div id="phaseLabel" class="phase-label">Breathe in</div>
+        <div id="phaseCount" class="phase-count">4</div>
+        <div class="breath-box"><div id="movingDot" class="moving-dot"></div></div>
+        <p id="breathingHelp" class="breathing-help">Slowly breathe in as the dot moves upward.</p>
+        <div class="game-visual-area">
+          <div id="kiteGame" class="kite-game">🪁</div>
+        </div>
+      </div>
+      <div id="micStatus" class="mic-status">Visual breathing guide is active.</div>
+      <button class="secondary-btn" onclick="requestMicrophone()">Test Microphone</button>
+      <button class="stop-btn" onclick="stopBreathing()">End session</button>
+    </section>
+
+    <section id="complete" class="screen">
+      <div id="completeArt" class="result-art">✨</div>
+      <h2>WOW!</h2>
+      <div class="result-score">Your Score: <span id="finalScore">0</span></div>
+      <div class="result-highest">Highest: <span id="highestScore">0</span></div>
+      <p>You gave yourself a calm moment.</p>
+      <div class="result-buttons">
+        <button class="primary-btn" onclick="showScreen('home')">FEELING BETTER</button>
+        <button class="secondary-btn" onclick="startAnotherRound()">BLOW ANOTHER ONE</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
